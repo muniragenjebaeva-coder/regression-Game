@@ -1,0 +1,74 @@
+<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><title>Ice Cream Drag 3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--ink:#fff7ec;--mut:#b9a6dd;--glass:rgba(16,8,32,.82);--pink:#ff4fa3;--mint:#3df5c0;--lemon:#ffe45c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--glass:rgba(16,8,32,.82)}}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#07030f;color:var(--ink);font:16px/1.45 system-ui,'Segoe UI',sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;display:block}
+#ui{position:fixed;left:0;right:0;bottom:0;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;pointer-events:none}
+.p{pointer-events:auto;background:var(--glass);backdrop-filter:blur(10px);border:2px solid var(--pink);border-radius:20px;padding:16px;max-width:620px;width:100%;max-height:64vh;overflow:auto}
+h1{font:900 clamp(1.9rem,8vw,3rem)/1 'Arial Black',Impact,sans-serif;margin:0 0 6px;color:var(--pink);text-shadow:2px 2px 0 var(--mint)}h2{margin:0 0 6px;font-size:1.3rem}
+p{margin:6px 0}.m{color:var(--mut)}
+button{font:700 1rem system-ui,sans-serif;background:var(--pink);color:#fff;border:0;border-radius:99px;padding:12px 22px;cursor:pointer;margin:6px 6px 0 0;box-shadow:0 4px 0 rgba(0,0,0,.4)}button:active{transform:translateY(3px)}button:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
+.bet button{color:#111;min-width:92px}.row{display:grid;grid-template-columns:105px 1fr 62px;gap:8px;align-items:center;margin:5px 0;font-size:.9rem}.row i{display:block;height:12px;border-radius:8px;width:0}
+table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:6px 4px;text-align:right;border-bottom:1px solid rgba(185,166,221,.3)}td:first-child,th:first-child{text-align:left}
+#hud{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font-weight:700;text-shadow:0 2px 6px #000}#hud span{background:var(--glass);border-radius:99px;padding:6px 14px}
+.h{display:none}
+</style></head><body>
+<div id="hud"><span id="h1">ICE CREAM DRAG</span><span id="h2"></span></div>
+<div id="ui"><div class="p" id="pn"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const TAB=[{"Model":"Random Forest","MAE":45.27,"RMSE":59.87},{"Model":"Polynomial","MAE":42.62,"RMSE":61.2},{"Model":"KNN","MAE":50.75,"RMSE":71.34},{"Model":"Decision Tree","MAE":57.0,"RMSE":75.56},{"Model":"Linear","MAE":205.87,"RMSE":252.05}],N=19723,TEST=3945,$=id=>document.getElementById(id),pn=$('pn');
+const CAR=[['Linear','Qizil','#ff3b3b'],['Polynomial','Ko‘k','#3b8cff'],['Decision Tree','Sariq','#ffd83b'],['KNN','Yashil','#3bff8a'],['Random Forest','Binafsha','#b36bff']];
+const err=(m,k)=>TAB.find(r=>r.Model==m)[k],BR=['Bugatti 🥇','Ferrari 🥈','BMW M 🥉','Lada','Tico / Matiz 💀'];
+let R,S,C,L,cars=[],trails=[],clock=new THREE.Clock(),mode='idle',t0=0,metric='MAE',bet=null,pts=0,res={};
+addEventListener('error',e=>{pn.innerHTML='<h2>Xato</h2><p>'+e.message+'</p>'});
+try{R=new THREE.WebGLRenderer({antialias:true});}catch(e){pn.innerHTML='<h2>WebGL kerak</h2><p>Sahifani zamonaviy brauzerda oching.</p>';throw e}
+R.setSize(innerWidth,innerHeight);R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
+S=new THREE.Scene();S.background=new THREE.Color(0x07030f);S.fog=new THREE.Fog(0x07030f,30,260);
+C=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,400);
+S.add(new THREE.AmbientLight(0x8877bb,.9));const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(-10,20,-5);S.add(sun);
+const mat=(c,e)=>new THREE.MeshStandardMaterial({color:c,emissive:e||0,roughness:.4,metalness:.5});
+const road=new THREE.Mesh(new THREE.PlaneGeometry(30,700),mat(0x15101f));road.rotation.x=-Math.PI/2;road.position.z=250;S.add(road);
+for(let i=-3;i<=3;i++){const l=new THREE.Mesh(new THREE.PlaneGeometry(.12,700),new THREE.MeshBasicMaterial({color:0x6a4fb0}));l.rotation.x=-Math.PI/2;l.position.set(i*2.6-0,.02,250);S.add(l)}
+const gl=new THREE.Mesh(new THREE.PlaneGeometry(14,.6),new THREE.MeshBasicMaterial({color:0xffffff}));gl.rotation.x=-Math.PI/2;gl.position.set(0,.03,2.2);S.add(gl);
+for(let z=0;z<=400;z+=40)for(const x of[-9,9]){const p=new THREE.Mesh(new THREE.BoxGeometry(.3,5,.3),mat(0x222244,x<0?0xff4fa3:0x3df5c0));p.position.set(x,2.5,z);S.add(p)}
+CAR.forEach((c,k)=>{const g=new THREE.Group(),col=new THREE.Color(c[2]);
+const b=new THREE.Mesh(new THREE.BoxGeometry(1.8,.6,4),mat(col,col.clone().multiplyScalar(.25)));b.position.y=.65;g.add(b);
+const ca=new THREE.Mesh(new THREE.BoxGeometry(1.4,.5,1.9),mat(0x111122));ca.position.set(0,1.15,-.2);g.add(ca);
+for(const[x,z]of[[-.95,1.3],[.95,1.3],[-.95,-1.3],[.95,-1.3]]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.35,16),mat(0x050505));w.rotation.z=Math.PI/2;w.position.set(x,.42,z);g.add(w)}
+const hl=new THREE.PointLight(col,1.2,12);hl.position.set(0,1,3);g.add(hl);
+g.position.x=(k-2)*2.6;S.add(g);cars.push(g);
+const tr=new THREE.Mesh(new THREE.BoxGeometry(1.7,.06,1),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.75}));tr.position.set(g.position.x,.06,0);tr.scale.z=.001;S.add(tr);trails.push(tr)});
+function label(txt,col){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='rgba(10,5,25,.85)';x.fillRect(0,0,512,128);x.strokeStyle=col;x.lineWidth=8;x.strokeRect(4,4,504,120);x.fillStyle=col;x.font='bold 54px Arial';x.textAlign='center';x.fillText(txt,256,82);
+const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.scale.set(6,1.5,1);s.position.y=3.2;return s}
+let leadZ=0,labels=[];
+function reset(){cars.forEach((g,k)=>{g.position.z=0;trails[k].scale.z=.001;trails[k].position.z=0});labels.forEach(l=>l.parent.remove(l));labels=[]}
+function ui(h){pn.innerHTML=h}function hdr(a,b){$('h1').textContent=a;$('h2').textContent=b||''}
+function intro(){mode='idle';reset();hdr('ICE CREAM DRAG');ui(`<h1>ICE CREAM DRAG</h1><p>Tungi drag poygasi. 5 ta rangli mashina = 5 ta regressiya modeli. Yoqilg‘i — muzqaymoq sotuvlari dataseti. Model daromadni qanchalik aniq bashorat qilsa, uning mashinasi shunchalik tez yuradi.</p><p class="m">Bugun kechasi mashinalarga brend berilmaydi — ular uni o‘zlari yutib olishadi.</p><button id="a">Datasetni quyish ⛽</button>`);$('a').onclick=train}
+function train(){hdr('GARAJ','O‘qitish');ui(`<h2>Yoqilg‘i quyildi: ${N.toLocaleString('ru')} kun</h2><p class="m">Belgilar: harorat, namlik, yomg‘ir, dam olish kuni. Umumiy pipeline (to‘ldirish, masshtablash, yomg‘ir kodlash) → model. Ma’lumotlar 80/20 bo‘lingan: ${TEST.toLocaleString('ru')} kun poygagacha seyfda yopiq, mashinalar ularni ko‘rmagan.</p><div id="bars"></div><div id="nx"></div>`);
+$('bars').innerHTML=CAR.map((c,k)=>`<div class="row"><span style="color:${c[2]}">${c[0]}</span><i id="b${k}" style="background:${c[2]}"></i><b id="n${k}">…</b></div>`).join('');
+let p=0;const mx=Math.max(...TAB.map(r=>r.MAE)),iv=setInterval(()=>{p=Math.min(1,p+.025);CAR.forEach((c,k)=>{const e=err(c[0],'MAE'),cur=e+(mx*1.6-e)*(1-p)**2;$('b'+k).style.width=(1-cur/(mx*1.7))*100+'%';$('n'+k).textContent=cur.toFixed(0)});
+if(p>=1){clearInterval(iv);CAR.forEach((c,k)=>$('n'+k).textContent=err(c[0],'MAE').toFixed(1));$('nx').innerHTML='<p class="m">Mashq tugadi. O‘ngdagi raqam — odatiy xato, $ da (MAE).</p><button id="a">Garovga o‘tish 🎰</button>';$('a').onclick=betScr}},50)}
+function betScr(){hdr('GAROV','Ball: '+pts);ui(`<h2>Kim g‘olib bo‘ladi?</h2><p class="m">Rangga garov tiking. 1-poyga MAE bo‘yicha (odatiy xato), 2-poyga RMSE bo‘yicha (katta xatolar uchun jarima).</p><div class="bet">${CAR.map((c,k)=>`<button data-k="${k}" style="background:${c[2]}">${c[1]}</button>`).join('')}</div>`);
+pn.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{bet=+b.dataset.k;race('MAE')})}
+function race(m){metric=m;reset();mode='race';t0=clock.getElapsedTime();hdr('POYGA: '+m,'Garov: '+CAR[bet][1]);ui(`<h2>${m} bo‘yicha poyga</h2><p class="m">Mashina tezligi ~ 1 / xato. Qoldirgan rangli izlarni kuzating.</p>`)}
+function finish(){mode='done';const rk=CAR.map((c,k)=>[k,err(c[0],metric)]).sort((a,b)=>a[1]-b[1]);res[metric]=rk;
+rk.forEach(([k,e])=>{const s=label(metric+' '+e.toFixed(2),CAR[k][2]);cars[k].add(s);labels.push(s)});
+if(metric=='MAE'){ui(`<h2>MAE bo‘yicha marra</h2><p>Birinchi kelgan: <b style="color:${CAR[rk[0][0]][2]}">${CAR[rk[0][0]][1]}</b> (${CAR[rk[0][0]][0]}). Endi katta xatolarda qanday bo‘lishini tekshiramiz.</p><button id="a">2-poyga: RMSE 🏁</button>`);$('a').onclick=()=>race('RMSE')}
+else end()}
+function end(){const m=res.MAE,r=res.RMSE,w=r=>CAR[r[0][0]][0];const bm=w(m),br=w(r);
+const won=(m[0][0]==bet)+(r[0][0]==bet);pts+=won*10;hdr('NATIJALAR','Ball: '+pts);
+const rows=CAR.map((c,k)=>({k,mr:m.findIndex(x=>x[0]==k),rr:r.findIndex(x=>x[0]==k)})).sort((a,b)=>a.rr-b.rr);
+ui(`<h2>Natijalar bo‘yicha brendlar</h2><table><tr><th>Mashina</th><th>MAE</th><th>RMSE</th></tr>${rows.map(o=>{const c=CAR[o.k];return`<tr><td style="color:${c[2]}">${c[1]} (${c[0]})</td><td>${BR[o.mr]}<br><small class="m">$${err(c[0],'MAE').toFixed(2)}</small></td><td>${BR[o.rr]}<br><small class="m">$${err(c[0],'RMSE').toFixed(2)}</small></td></tr>`}).join('')}</table>
+<p><b>Xulosa:</b> MAE bo‘yicha eng yaxshisi — ${bm}, RMSE bo‘yicha — ${br}. Mutlaq g‘olib yo‘q: RMSE katta xatolarni qattiqroq jazolaydi. Linear deyarli startdan jilmadi, chunki sotuvlar U shaklida (sovuqda va issiqda oshadi, 20–25 °C da tushadi), to‘g‘ri chiziq buni ushlay olmaydi.</p>
+<p>${won?`Garovingiz (${CAR[bet][1]}) 2 ta poygadan ${won} tasida yutdi: +${won*10} ball.`:`${CAR[bet][1]} ga garov o‘ynamadi. Yana urinib ko‘ring!`}</p><button id="a">Qayta o‘ynash 🔁</button>`);$('a').onclick=betScr}
+function loop(){requestAnimationFrame(loop);const t=clock.getElapsedTime();
+if(mode=='race'){const e=t-t0,T=6.5;let lz=0;cars.forEach((g,k)=>{const a=12*TAB.reduce((s,r)=>Math.min(s,r[metric]),1e9)/err(CAR[k][0],metric),d=.5*a*Math.min(e,T)**2;g.position.z=d;trails[k].scale.z=Math.max(d,.001);trails[k].position.z=d/2;lz=Math.max(lz,d)});leadZ=lz;
+if(e>T)finish()}
+const lz=leadZ;if(mode=='idle'){C.position.set(Math.sin(t*.3)*14,5,-14+Math.cos(t*.3)*4);C.lookAt(0,1,4)}else{C.position.lerp(new THREE.Vector3(-13,5.5,Math.max(lz,0)-9),.08);C.lookAt(0,1,Math.max(lz,0)+3)}
+R.render(S,C)}
+addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()});
+intro();loop();
+</script></body></html>
